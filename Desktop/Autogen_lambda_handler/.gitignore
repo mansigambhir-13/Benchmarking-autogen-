@@ -1,0 +1,133 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# AWS
+.aws/
+*.pem
+*.key
+
+# Lambda deployment packages
+*.zip
+lambda_function.zip
+autogen_deploy.zip
+lambda_deployment/
+lambda_final/
+lambda_package/
+lambda_layer/
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Test reports
+test_report_*.json
+test_results/
+
+# OS
+Thumbs.db
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Project specific
+aiohappyeyeballs/
+aiohappyeyeballs-*.dist-info/
+aiohttp/
+aiohttp-*.dist-info/
+aiosignal/
+aiosignal-*.dist-info/
+attr/
+attrs/
+attrs-*.dist-info/
+certifi/
+certifi-*.dist-info/
+charset_normalizer/
+charset_normalizer-*.dist-info/
+colorama/
+colorama-*.dist-info/
+dotenv/
+frozenlist/
+frozenlist-*.dist-info/
+idna/
+idna-*.dist-info/
+multidict/
+multidict-*.dist-info/
+openai/
+openai-*.dist-info/
+propcache/
+propcache-*.dist-info/
+python_dotenv-*.dist-info/
+requests/
+requests-*.dist-info/
+tqdm/
+tqdm-*.dist-info/
+typing_extensions-*.dist-info/
+typing_extensions.py
+urllib3/
+urllib3-*.dist-info/
+yarl/
+yarl-*.dist-info/
+bin/
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Documentation builds
+docs/_build/
+site/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json

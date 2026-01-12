@@ -1,0 +1,218 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AutoGen Agent Lambda Deployment
+
+# Template parameters
+Parameters:
+  OpenAIApiKey:
+    Type: String
+    Description: OpenAI API Key
+    NoEcho: true
+  
+  OpenAIModel:
+    Type: String
+    Default: gpt-4
+    Description: OpenAI Model to use
+    AllowedValues:
+      - gpt-4
+      - gpt-4-turbo
+      - gpt-3.5-turbo
+  
+  Environment:
+    Type: String
+    Default: dev
+    Description: Environment name
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+
+# Global settings
+Globals:
+  Function:
+    Timeout: 900  # 15 minutes max
+    MemorySize: 3008  # Maximum memory for better performance
+    Runtime: python3.11
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        OPENAI_MODEL: !Ref OpenAIModel
+        MAX_EXECUTION_TIME: 120
+
+Resources:
+  # Lambda Layer for dependencies
+  AutoGenDependenciesLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: !Sub "${AWS::StackName}-autogen-deps"
+      ContentUri: lambda_layer/
+      CompatibleRuntimes:
+        - python3.11
+      RetentionPolicy: Delete
+    Metadata:
+      BuildMethod: python3.11
+
+  # Main Lambda Function
+  AutoGenAgentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-autogen-agent"
+      CodeUri: lambda_package/
+      Handler: lambda_handler.lambda_handler
+      Layers:
+        - !Ref AutoGenDependenciesLayer
+      Environment:
+        Variables:
+          OPENAI_API_KEY: !Ref OpenAIApiKey
+          TEMPERATURE: "0.7"
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: arn:aws:logs:*:*:*
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            Path: /agent
+            Method: POST
+            RestApiId: !Ref AutoGenApi
+        WarmupEvent:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Input: '{"action": "health_check"}'
+
+  # API Gateway
+  AutoGenApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub "${AWS::StackName}-autogen-api"
+      StageName: !Ref Environment
+      Cors:
+        AllowMethods: "'OPTIONS,POST,GET'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: "'*'"
+      Auth:
+        DefaultAuthorizer: NONE  # Add API key or Cognito later
+      Models:
+        AgentRequest:
+          type: object
+          required:
+            - action
+          properties:
+            action:
+              type: string
+              enum:
+                - demo_basic_conversation
+                - demo_code_execution
+                - demo_tool_usage
+                - demo_group_chat
+                - demo_reflection_pattern
+                - demo_react_pattern
+                - demo_sequential_chat
+                - demo_memory_teachability
+                - demo_advanced_reasoning
+                - get_capabilities
+                - health_check
+            parameters:
+              type: object
+
+  # CloudWatch Log Group
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AutoGenAgentFunction}"
+      RetentionInDays: 7
+
+  # Lambda Execution Role (if not using default)
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: LambdaTempStoragePolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:*"
+
+  # CloudWatch Alarms
+  FunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-function-errors"
+      AlarmDescription: Alert when function has errors
+      MetricName: Errors
+      Namespace: AWS/Lambda
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AutoGenAgentFunction
+
+  FunctionThrottleAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-function-throttles"
+      AlarmDescription: Alert when function is throttled
+      MetricName: Throttles
+      Namespace: AWS/Lambda
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AutoGenAgentFunction
+
+# Stack outputs
+Outputs:
+  FunctionArn:
+    Description: Lambda Function ARN
+    Value: !GetAtt AutoGenAgentFunction.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-function-arn"
+
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${AutoGenApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/agent"
+    Export:
+      Name: !Sub "${AWS::StackName}-api-url"
+
+  LayerArn:
+    Description: Lambda Layer ARN
+    Value: !Ref AutoGenDependenciesLayer
+    Export:
+      Name: !Sub "${AWS::StackName}-layer-arn"
+
+  LogGroupName:
+    Description: CloudWatch Log Group
+    Value: !Ref LogGroup
+    Export:
+      Name: !Sub "${AWS::StackName}-log-group"

@@ -1,0 +1,28 @@
+{
+  "yaml.customTags": [
+    "!Ref",
+    "!GetAtt",
+    "!GetAZs",
+    "!ImportValue",
+    "!Sub",
+    "!Join sequence",
+    "!Split sequence",
+    "!Select sequence",
+    "!FindInMap sequence",
+    "!Base64",
+    "!Cidr",
+    "!Sub sequence",
+    "!And",
+    "!Equals",
+    "!If",
+    "!Not",
+    "!Or",
+    "!Condition",
+    "!Transform",
+    "!Include"
+  ],
+  "yaml.validate": true,
+  "yaml.schemas": {
+    "https://raw.githubusercontent.com/aws/serverless-application-model/main/samtranslator/validator/sam_schema/schema.json": "template.yaml"
+  }
+}
